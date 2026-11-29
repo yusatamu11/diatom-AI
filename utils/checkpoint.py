@@ -60,6 +60,10 @@ def make_training_checkpoint(model, category_names, epoch):
             for category_id in sorted(category_names)
         ],
         "epoch": int(epoch),
+        "image_resize": {
+            "min_size": list(model.transform.min_size),
+            "max_size": model.transform.max_size,
+        },
     }
 
 
@@ -87,11 +91,16 @@ def load_training_checkpoint(path, map_location="cpu"):
         metadata = {
             "format": saved.get("format"),
             "epoch": saved.get("epoch"),
+            "image_resize": saved.get("image_resize"),
         }
     else:
         state_dict = saved
         num_classes = infer_num_classes(state_dict)
         category_names = {}
-        metadata = {"format": "legacy-state-dict", "epoch": None}
+        metadata = {
+            "format": "legacy-state-dict",
+            "epoch": None,
+            "image_resize": None,
+        }
 
     return state_dict, num_classes, category_names, metadata

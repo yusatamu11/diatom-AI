@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from pycocotools.cocoeval import COCOeval
 from pycocotools import mask as mask_utils
-from models.maskrcnn import get_model
+from models.maskrcnn import add_image_resize_args, get_model, resolve_image_resize
 from utils.checkpoint import make_training_checkpoint
 from utils.dataset import (
     BasicDiatomAugmentation,
@@ -391,6 +391,7 @@ def evaluate_coco_segm(
 
 def get_args():
     parser = argparse.ArgumentParser()#インスタンス(オブジェクト)を作成
+    add_image_resize_args(parser, training=True)
     
     parser.add_argument(
         "--image_dir",
@@ -574,6 +575,7 @@ def get_args():
 
 def main():
     args = get_args()
+    image_resize = resolve_image_resize(args)
 
     if args.lr <= 0:
         raise ValueError("--lr must be greater than 0")
@@ -731,7 +733,7 @@ def main():
         )
     
     # Model
-    model = get_model(num_classes)
+    model = get_model(num_classes, **image_resize)
     model.to(device)
 
     # Optimizer
