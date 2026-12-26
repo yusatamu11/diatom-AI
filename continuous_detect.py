@@ -16,7 +16,7 @@ import torchvision.transforms.functional as F
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
-from models.maskrcnn import get_model
+from models.maskrcnn import add_image_resize_args, get_model, resolve_image_resize
 from utils.checkpoint import load_training_checkpoint
 from utils.visualize import save_visualization
 from utils.archive import archive_directory
@@ -54,6 +54,7 @@ def get_args():
     parser = argparse.ArgumentParser(
         description="Run inference on all images in a directory"
     )
+    add_image_resize_args(parser)
     
     parser.add_argument(
         "--image_dir", #detect.py と違う．
@@ -168,7 +169,8 @@ def main():
         print(f"Foreground categories: {class_names}")
     else:
         print("Class names are unavailable in this legacy checkpoint.")
-    model = get_model(num_classes)
+    image_resize = resolve_image_resize(args, checkpoint_metadata)
+    model = get_model(num_classes, **image_resize)
     model.load_state_dict(state_dict)
     model.to(device)
     model.eval()
@@ -230,6 +232,7 @@ def main():
                 "class_names": class_names,
                 "checkpoint_format": checkpoint_metadata["format"],
                 "checkpoint_epoch": checkpoint_metadata["epoch"],
+                "image_resize": image_resize,
             }
 
             torch.save(result, output_path)
